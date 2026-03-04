@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+    *{
+        margin: 0;
+        padding: 0px;
+        box-sizing: border-box;
+        font-family: 'Poppins',serif;
+    }body{
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(to right,#e2e2e2,#c9d6ff);
+        color: #333;
+    }.container{
+        margin: 0 15px;
+    }.form-box{
+        width: 100%;
+        max-width: 450px;
+        padding: 30px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        display: none;
+    }.form-box.active{
+        display: block;
+    }
+    h2{
+        font-size: 34px;
+        text-align: center;
+        margin-bottom: 20px;
+    }input,select{
+        width: 100%;
+        padding: 12px;
+        background: #eee;
+        border: none;
+        border-radius: 6px;
+        outline: none;
+        font-size: 16px;
+        color: #333;
+        margin-bottom: 20px;
+    }button{
+        width: 100%;
+        padding: 12px;
+        background: #7494ec;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 500;
+        color: white;
+        margin-bottom: 20px;
+        transition: 0.5s;
+    }button:hover{
+        background-color: #6884d3;
+    }p{
+        font-size: 14.5px;
+        text-align: center;
+        margin-bottom: 10px;
+    }p a {
+        color: #7494ec;
+        text-decoration: none;
+    }p a:hover{
+      text-decoration: underline;
+    }#errorMsg{
+        color:red;
+        text-align:center;
+        display:none;
+        margin-bottom:10px;
+    }#successMsg{
+        color:green;
+        text-align:center;
+        display:none;
+        margin-bottom:10px;
+    }
+</style>
+<body>
+<div class="container">
+    <div class="form-box active" id="login-form">
+        <form>
+            <h2>Login</h2>
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <p id="loginError" style="color:red;display:none;"></p>
+            <p id="loginSuccess" style="color:green;display:none;"></p>
+            <button type="button" onclick="loginUser()">Login</button>
+            <p>Don't have an account? <a href="#" onclick="showForm('register-form')">Register</a></p>
+        </form>
+    </div>
+
+
+
+    <div class="form-box" id="register-form">
+        <form>
+            <h2>Register</h2>
+            <input type="text" name="name" placeholder="Name" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <select name="role" required>
+                <option value="">--Select Role--</option>
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+            </select>
+            <p id="errorMsg"></p>
+            <p id="successMsg"></p>
+            <button type="button" onclick="registerUser()">Register</button>
+            <p>Already have an account? <a href="#" onclick="showForm('login-form')">Login</a></p>
+        </form>
+    </div>
+
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem("users")) || [];
+
+function showForm(formId){
+    document.querySelectorAll(".form-box").forEach(f=>f.classList.remove('active'));
+    document.getElementById(formId).classList.add('active');
+}
+
+function registerUser(){
+    let name = document.querySelector('#register-form input[name="name"]').value;
+    let email = document.querySelector('#register-form input[name="email"]').value;
+    let password = document.querySelector('#register-form input[name="password"]').value;
+    let role = document.querySelector('#register-form select[name="role"]').value;
+
+    let errorMsg = document.getElementById("errorMsg");
+    let successMsg = document.getElementById("successMsg");
+    errorMsg.style.display = "none";
+    successMsg.style.display = "none";
+
+    if(!name || !email || !password || !role){
+        errorMsg.innerText = "All fields are required";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    if(users.some(u => u.email === email)){
+        errorMsg.innerText = "Email already registered";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    users.push({name,email,password,role});
+    localStorage.setItem("users", JSON.stringify(users));
+
+    downloadExcel();
+
+    successMsg.innerText = "User Registered Successfully!";
+    successMsg.style.display = "block";
+
+    document.querySelector('#register-form input[name="name"]').value = "";
+    document.querySelector('#register-form input[name="email"]').value = "";
+    document.querySelector('#register-form input[name="password"]').value = "";
+    document.querySelector('#register-form select[name="role"]').value = "";
+
+    setTimeout(()=>showForm('login-form'),2000);
+}
+
+
+
+function loginUser(){
+    let email = document.querySelector('#login-form input[name="email"]').value;
+    let password = document.querySelector('#login-form input[name="password"]').value;
+
+    let loginError = document.getElementById("loginError");
+    let loginSuccess = document.getElementById("loginSuccess");
+    loginError.style.display = "none";
+    loginSuccess.style.display = "none";
+
+    let user = users.find(u => u.email === email && u.password === password);
+
+    if(user){
+        loginSuccess.innerText = `Welcome ${user.name}! Role: ${user.role}`;
+        loginSuccess.style.display = "block";
+        loginError.style.display = "none";
+
+        alert(`Logged in as ${user.role}`);
+    } else {
+        loginError.innerText = "Wrong email or password!";
+        loginError.style.display = "block";
+    }
+}
+
+
+
+function downloadExcel(){
+    let csv = "Name,Email,Password,Role\n";
+    users.forEach(u=>{
+        csv += `${u.name},${u.email},${u.password},${u.role}\n`;
+    });
+    let blob = new Blob([csv], {type:"text/csv"});
+    let url = window.URL.createObjectURL(blob);
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = "registered_users.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
